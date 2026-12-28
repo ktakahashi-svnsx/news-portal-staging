@@ -1174,13 +1174,41 @@ body{background:radial-gradient(560px 420px at 62% 60px,rgba(237,19,80,.13),tran
 @media(max-width:700px){body{background:radial-gradient(200px 190px at 8% 70px,rgba(237,19,80,.13),transparent 70%),radial-gradient(210px 200px at 100% 90px,rgba(113,191,68,.17),transparent 70%),radial-gradient(230px 200px at 52% 250px,rgba(0,102,179,.14),transparent 70%),#f5f9fc}}
 </style>
 <script>
-const THEME27=(function(){
+let THEME27=(function(){
   const p=new URLSearchParams(location.search),q=p.get('theme'),sp=p.get('special')||'';
   if(q==='2027')return true; if(q==='old')return false;
   const jst=new Date(Date.now()+9*3600*1000).toISOString().slice(0,10);
   return jst>='2027-01-01'||(/^\d{4}-\d{2}-\d{2}$/.test(sp)&&sp>='2027-01-01');
 })();
 const _C27={"#059669":"#3a7a1a","#111827":"#221e1f","#15803d":"#3a7a1a","#3730a3":"#004f8c","#374151":"#454042","#4338ca":"#0066b3","#7c3aed":"#007c8c","#86efac":"#b5dd9e","#b91c1c":"#a80c37","#dc2626":"#d10f45","#dcfce7":"#e6f5dd","#e2e5ea":"#d9e3ea","#f1f3f6":"#f5f9fc","#f5f0ff":"#e8f8fa","#fca5a5":"#f3a0b6","#fee2e2":"#fbd9e2"};
+// ── テスト環境だけ：公開前でも 1/3 までを見られるようにする（1/3を過ぎると自動で無効） ──
+const STG_UNTIL='2027-01-03';
+const STG_TEST=location.pathname.includes('news-portal-staging')&&new Date(Date.now()+9*3600*1000).toISOString().slice(0,10)<=STG_UNTIL;
+// 選んだ日の当日の配色で表示する（〜12/31は旧配色、1/1〜は新配色）
+function _stgTheme(ds){
+  if(!STG_TEST||/[?&]theme=/.test(location.search))return;
+  THEME27=ds>='2027-01-01';
+  document.getElementById('css27').media=THEME27?'all':'not all';
+  document.getElementById('cssOld').media=THEME27?'not all':'all';
+}
+function _stgBar(){
+  if(!STG_TEST)return;
+  const f=document.getElementById('filterPanel');if(!f)return;
+  let b=document.getElementById('stgBar');
+  if(!b){
+    b=document.createElement('div');b.id='stgBar';
+    b.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px;padding:8px 12px;border:1px dashed #8a8486;border-radius:9px;background:#fff;font-size:12px;color:#221e1f';
+    f.parentNode.insertBefore(b,f);
+  }
+  b.innerHTML='<b style="margin-right:4px">テスト環境：公開前の確認</b>';
+  ['2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03'].forEach(ds=>{
+    const on=ds===curDate,e=document.createElement('button');e.type='button';
+    e.textContent=Number(ds.slice(5,7))+'/'+Number(ds.slice(8))+'（'+'日月火水木金土'[new Date(ds+'T00:00:00').getDay()]+'）';
+    e.style.cssText='font:inherit;padding:5px 10px;border-radius:7px;cursor:pointer;border:1px solid #221e1f;'+(on?'background:#221e1f;color:#fff;font-weight:700':'background:#fff;color:#221e1f');
+    e.onclick=()=>{_exitSearchMode();calY=Number(ds.slice(0,4));calM=Number(ds.slice(5,7))-1;loadDate(ds);window.scrollTo(0,0);};
+    b.appendChild(e);
+  });
+}
 function _c27(c){return THEME27?(_C27[c.toLowerCase()]||c):c;}
 if(THEME27){document.getElementById('css27').media='all';document.getElementById('cssOld').media='not all';}
 </script>
@@ -1992,6 +2020,7 @@ function _nowDateStr(){return _dateStr(new Date());}
 function _nowHour(){return new Date().getHours();}
 // 指定日付の公開時刻（その日の7:00）にまだ達していないか（未来日も公開前扱い）
 function _isBeforeRelease(ds){
+  if(STG_TEST&&ds<=STG_UNTIL)return false;
   if(SPECIAL_PREVIEW&&(_isSpecialDay(ds)||ds===YEAR_QUIZ_DAY))return false;
   const rel=new Date(ds+'T00:00:00');
   rel.setHours(WEEKEND_RELEASE_HOUR,0,0,0);
@@ -2652,6 +2681,7 @@ function renderQuizBlock(grid){
 
 function loadDate(ds){
   curDate=ds;
+  _stgTheme(ds);_stgBar();
   // サマリーレポート（選択日が 2026-09-12 以降なら週次、それ以前は月次）
   renderSummary(ds);
   // スマホ用日付ボタンのテキストを更新
