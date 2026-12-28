@@ -2402,14 +2402,16 @@ function _renderHolidayReport(dateStr){
   const on=dateStr>=HOLIDAY_REPORT.from&&dateStr<=HOLIDAY_REPORT.to&&(_nowDateStr()<=HOLIDAY_REPORT.to||dateStr<='2027-01-03');
   const h=document.getElementById('holidayCards'),w=document.getElementById('weeklyCards');
   const mh=document.getElementById('mbHolidayRow'),mw=document.getElementById('mbWeeklyRow');
-  if(!h||!w||!mh||!mw)return false;
+  if(!h||!w)return false;
+  // スマホ用の行はページ末尾にあり、高速読み込み時はまだ無いことがある
   h.style.display=on?'':'none';w.style.display=on?'none':'';
-  mh.style.display=on?'':'none';mw.style.display=on?'none':'';
+  if(mh)mh.style.display=on?'':'none';
+  if(mw)mw.style.display=on?'none':'';
   if(!on)return false;
   const now=_nowDateStr(),ref=now>dateStr?now:dateStr;
   const list=HOLIDAY_REPORT.items.filter(i=>i.from<=ref);
   h.innerHTML=list.map(i=>`<div class="pdf-card"><div class="pdf-card-top"><div class="pdf-ico ${i.c}">${i.ico}</div><div class="pdf-name full">${i.name}</div></div><a class="pdf-btn" href="${i.url}" target="_blank" rel="noopener">⬇ ダウンロード</a></div>`).join('');
-  mh.innerHTML=list.map(i=>`<a class="mb-pdf-btn ${i.c}" href="${i.url}" target="_blank" rel="noopener">${i.mb}</a>`).join('');
+  if(mh)mh.innerHTML=list.map(i=>`<a class="mb-pdf-btn ${i.c}" href="${i.url}" target="_blank" rel="noopener">${i.mb}</a>`).join('');
   return true;
 }
 function renderSummary(ds){
